@@ -61,6 +61,17 @@ test('mergeIdeas fait l\'union par id, la version distante gagne', () => {
   assert.equal(out.find((i) => i.id === 'a').text, 'r');
 });
 
+test('une idée sans id n\'est pas perdue et reçoit un id stable', () => {
+  const raw = { ideas: [{ text: 'écrite par Claude', createdAt: '2026-12-01T09:00:00Z' }, { id: 7, text: 'num' }] };
+  const a = normalizeIdeas(raw);
+  const b = mergeIdeas(normalizeIdeas(raw), []);
+  assert.equal(a.length, 2);
+  assert.equal(b.length, 2);
+  assert.deepEqual(a.map((i) => i.id), normalizeIdeas(raw).map((i) => i.id));
+  assert.ok(a.every((i) => typeof i.id === 'string' && i.id.length > 0));
+  assert.ok(a.some((i) => i.id === '7'));
+});
+
 test('newIdea refuse un texte vide et coupe les espaces', () => {
   assert.throws(() => newIdea('  ', new Date()));
   const i = newIdea(' Café ', new Date('2026-12-01T09:00:00Z'));
@@ -83,6 +94,7 @@ test('statusLabel renvoie le libellé français', () => {
 
 test('formatDateFr formate en français court', () => {
   assert.match(formatDateFr('2026-12-02T10:00:00'), /2 déc/);
+  assert.match(formatDateFr('2026-12-02'), /^mer\.? 2 déc\.?$/);
 });
 
 test('emptyState quand aucune donnée', () => {

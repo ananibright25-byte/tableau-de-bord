@@ -59,9 +59,21 @@ export function normalizeToday(raw) {
   };
 }
 
+function stableHash(s) {
+  let h = 0;
+  for (let k = 0; k < s.length; k++) h = (Math.imul(31, h) + s.charCodeAt(k)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function ideaId(i) {
+  if (typeof i.id === 'string' && i.id) return i.id;
+  if (typeof i.id === 'number' && Number.isFinite(i.id)) return String(i.id);
+  return `legacy-${stableHash(`${str(i.text)}|${str(i.createdAt)}`)}`;
+}
+
 function normalizeIdea(i) {
   return {
-    id: str(i.id),
+    id: ideaId(i),
     text: str(i.text),
     createdAt: str(i.createdAt),
     status: IDEA_STATUSES.includes(i.status) ? i.status : 'nouvelle',
@@ -71,15 +83,15 @@ function normalizeIdea(i) {
 export function normalizeIdeas(raw) {
   const list = Array.isArray(raw?.ideas) ? raw.ideas : [];
   return list
-    .filter((i) => i && typeof i === 'object' && typeof i.id === 'string')
+    .filter((i) => i && typeof i === 'object')
     .map(normalizeIdea)
     .sort((a, b) => time(b.createdAt) - time(a.createdAt));
 }
 
 export function mergeIdeas(remote, pending) {
   const byId = new Map();
-  for (const i of pending || []) if (i?.id) byId.set(i.id, i);
-  for (const i of remote || []) if (i?.id) byId.set(i.id, i);
+  for (const i of normalizeIdeas({ ideas: pending })) byId.set(i.id, i);
+  for (const i of normalizeIdeas({ ideas: remote })) byId.set(i.id, i);
   return normalizeIdeas({ ideas: [...byId.values()] });
 }
 
@@ -100,7 +112,9 @@ export function isStale(todayDate, now = new Date()) {
 }
 
 export function formatDateFr(iso) {
-  const d = new Date(iso);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+  // Une date seule ("2026-12-02") est lue en heure locale, pas en UTC.
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 }
