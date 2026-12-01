@@ -162,6 +162,21 @@ test('sync: deux 409 de suite gardent la file et renvoient ok:false', async () =
   assert.equal(store.getPending().length, 1);
 });
 
+test('sync: projects.json ou today.json illisible garde la copie locale et signale une erreur', async () => {
+  const store = createStore(memoryStorage());
+  store.save({ projects: [{ id: 'gardé' }], today: { date: '2026-12-01', tasks: [] } });
+  const files = FILES();
+  files['projects.json'] = { data: null, sha: 'x', invalid: true };
+  files['today.json'] = { data: null, sha: 'y', invalid: true };
+  const r = await sync({ client: fakeClient(files), store, now: NOW });
+  assert.equal(r.ok, false);
+  assert.equal(r.error, 'other');
+  assert.deepEqual(r.cache.projects, [{ id: 'gardé' }]);
+  assert.deepEqual(r.cache.today, { date: '2026-12-01', tasks: [] });
+  assert.deepEqual(store.load().projects, [{ id: 'gardé' }]);
+  assert.equal(r.cache.ideas[0].id, 'r');
+});
+
 test('sync: dépôt introuvable (404) renvoie error "auth"', async () => {
   const store = createStore(memoryStorage());
   const r = await sync({ client: fakeClient(FILES(), { repoError: new GithubError(404) }), store, now: NOW });

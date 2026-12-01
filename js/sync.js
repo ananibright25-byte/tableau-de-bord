@@ -48,12 +48,16 @@ async function runSync({ client, store, now = new Date() }) {
       client.getJson('ideas.json'),
     ]);
 
+    // Un fichier illisible ne remplace jamais la dernière bonne copie locale.
+    const keep = (file, key, normalize) =>
+      file.invalid && previous[key] !== undefined ? previous[key] : normalize(file.data);
     const cache = {
-      projects: normalizeProjects(projects.data),
-      today: normalizeToday(today.data),
-      ideas: normalizeIdeas(ideasFile.data),
+      projects: keep(projects, 'projects', normalizeProjects),
+      today: keep(today, 'today', normalizeToday),
+      ideas: keep(ideasFile, 'ideas', normalizeIdeas),
       syncedAt: now.toISOString(),
     };
+    const unreadable = projects.invalid || today.invalid || ideasFile.invalid;
 
     const pending = store.getPending();
     let pushError = null;
@@ -68,6 +72,7 @@ async function runSync({ client, store, now = new Date() }) {
 
     store.save(cache);
     if (pushError) return { ok: false, error: classify(pushError), cache };
+    if (unreadable) return { ok: false, error: 'other', cache };
     return { ok: true, cache };
   } catch (err) {
     return { ok: false, error: classify(err), cache: previous };
