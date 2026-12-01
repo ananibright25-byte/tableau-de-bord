@@ -25,7 +25,7 @@ const make = (fetchImpl) => createClient({ owner: 'me', repo: 'data', token: 'TO
 test('getJson décode le base64 en UTF-8 et renvoie le sha', async () => {
   // GitHub coupe le base64 en lignes de 60 caractères avec des \n
   const content = b64('{"t":"Café 📶"}').replace(/(.{8})/g, '$1\n');
-  const f = fakeFetch([{ status: 200, body: { content, sha: 'abc' } }]);
+  const f = fakeFetch([{ status: 200, body: { content, encoding: 'base64', sha: 'abc' } }]);
   const r = await make(f).getJson('projects.json');
   assert.equal(r.data.t, 'Café 📶');
   assert.equal(r.sha, 'abc');
@@ -37,9 +37,25 @@ test('getJson: 404 renvoie data null', async () => {
   assert.deepEqual(r, { data: null, sha: null });
 });
 
-test('getJson: JSON invalide renvoie data null mais garde le sha', async () => {
-  const r = await make(fakeFetch([{ status: 200, body: { content: b64('{oops'), sha: 's' } }])).getJson('x.json');
-  assert.deepEqual(r, { data: null, sha: 's' });
+test('getJson: JSON invalide est signalé invalid pour ne pas être écrasé', async () => {
+  const r = await make(fakeFetch([{ status: 200, body: { content: b64('{oops'), encoding: 'base64', sha: 's' } }])).getJson('x.json');
+  assert.deepEqual(r, { data: null, sha: 's', invalid: true });
+});
+
+test('getJson: fichier trop gros (encoding none, contenu vide) est signalé invalid', async () => {
+  const r = await make(fakeFetch([{ status: 200, body: { content: '', encoding: 'none', sha: 's' } }])).getJson('x.json');
+  assert.equal(r.invalid, true);
+  assert.equal(r.data, null);
+});
+
+test('checkRepo: 404 du dépôt lève une erreur 404 (jeton sans accès ou faute de frappe)', async () => {
+  const f = fakeFetch([{ status: 404, body: {} }]);
+  await assert.rejects(make(f).checkRepo(), (e) => e.status === 404);
+  assert.equal(f.calls[0].url, 'https://api.github.com/repos/me/data');
+});
+
+test('checkRepo: dépôt accessible ne lève rien', async () => {
+  await make(fakeFetch([{ status: 200, body: { private: true } }])).checkRepo();
 });
 
 test('getJson: 401 lève une erreur avec status 401', async () => {

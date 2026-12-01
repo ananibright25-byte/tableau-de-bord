@@ -36,13 +36,25 @@ export function createClient({ owner, repo, token, fetchImpl = (...a) => fetch(.
     if (res.status === 404) return { data: null, sha: null };
     if (!res.ok) throw new GithubError(res.status);
     const body = await res.json();
-    let data = null;
-    try {
-      data = JSON.parse(decodeUtf8Base64(body.content));
-    } catch {
-      data = null;
+    const sha = body?.sha ?? null;
+    // Fichier illisible (trop gros, pas du base64, JSON cassé) : on le signale
+    // pour que personne n'écrive par-dessus en croyant qu'il est vide.
+    if (body?.encoding !== 'base64' || typeof body.content !== 'string') {
+      return { data: null, sha, invalid: true };
     }
-    return { data, sha: body.sha ?? null };
+    try {
+      return { data: JSON.parse(decodeUtf8Base64(body.content)), sha };
+    } catch {
+      return { data: null, sha, invalid: true };
+    }
+  }
+
+  // Vérifie que le dépôt existe et que le jeton y a accès.
+  // GitHub répond 404 (pas 403) quand le jeton n'a pas accès à un dépôt privé.
+  async function checkRepo() {
+    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    const res = await fetchImpl(url, { headers: headers(), cache: 'no-store' });
+    if (!res.ok) throw new GithubError(res.status);
   }
 
   async function putJson(path, data, sha, message) {
@@ -59,5 +71,5 @@ export function createClient({ owner, repo, token, fetchImpl = (...a) => fetch(.
     return { sha: body?.content?.sha ?? null };
   }
 
-  return { getJson, putJson };
+  return { getJson, putJson, checkRepo };
 }
