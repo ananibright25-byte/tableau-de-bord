@@ -29,7 +29,16 @@ async function pushIdeas(client, pending, ideasFile) {
   throw new Error('unreachable');
 }
 
-export async function sync({ client, store, now = new Date() }) {
+// Une seule synchronisation à la fois : les appels simultanés (démarrage,
+// retour du réseau, bouton ⟳) partagent la même exécution.
+let inflight = null;
+
+export function sync(opts) {
+  if (!inflight) inflight = runSync(opts).finally(() => { inflight = null; });
+  return inflight;
+}
+
+async function runSync({ client, store, now = new Date() }) {
   const previous = store.load();
   try {
     await client.checkRepo();

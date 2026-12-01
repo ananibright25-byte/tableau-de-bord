@@ -115,6 +115,42 @@ test('sync: 409 relit et réessaie une fois', async () => {
   assert.deepEqual(store.getPending(), []);
 });
 
+test('sync: après un 409, renvoie avec le nouveau sha et les idées distantes ajoutées entre-temps', async () => {
+  const store = createStore(memoryStorage());
+  store.addPending({ id: 'n', text: 'x', createdAt: '2026-12-02T07:00:00Z' });
+  const files = FILES();
+  const client = fakeClient(files);
+  const origPut = client.putJson;
+  let first = true;
+  client.putJson = async (path, data, sha, msg) => {
+    if (first) {
+      first = false;
+      client.puts.push({ path, data, sha, msg });
+      files['ideas.json'] = { data: { ideas: [...files['ideas.json'].data.ideas, { id: 'claude', text: 'ajoutée par Claude' }] }, sha: 'i2' };
+      throw new GithubError(409);
+    }
+    return origPut(path, data, sha, msg);
+  };
+  const r = await sync({ client, store, now: NOW });
+  assert.equal(r.ok, true);
+  const second = client.puts[1];
+  assert.equal(second.sha, 'i2');
+  assert.deepEqual(second.data.ideas.map((i) => i.id).sort(), ['claude', 'n', 'r']);
+});
+
+test('sync: deux appels simultanés ne font qu\'une seule synchronisation', async () => {
+  const store = createStore(memoryStorage());
+  store.addPending({ id: 'n', text: 'x' });
+  const client = fakeClient(FILES());
+  let checks = 0;
+  const origCheck = client.checkRepo;
+  client.checkRepo = async () => { checks++; return origCheck(); };
+  const [a, b] = await Promise.all([sync({ client, store, now: NOW }), sync({ client, store, now: NOW })]);
+  assert.equal(checks, 1);
+  assert.equal(client.puts.length, 1);
+  assert.equal(a, b);
+});
+
 test('sync: deux 409 de suite gardent la file et renvoient ok:false', async () => {
   const store = createStore(memoryStorage());
   store.addPending({ id: 'n', text: 'x' });
