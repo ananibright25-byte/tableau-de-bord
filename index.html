@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f3d2b">
+  <title>Mes projets</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1 id="today-label">Mes projets</h1>
+      <p id="sync-status" class="status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="top-actions">
+      <button id="sync-btn" class="icon-btn" type="button" aria-label="Synchroniser">⟳</button>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Réglages">⚙️</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <section id="empty" class="card empty" hidden>
+      <p>Connectez-vous une première fois pour charger vos projets.</p>
+      <button type="button" class="primary" data-open-settings>Ouvrir les réglages</button>
+    </section>
+
+    <section aria-labelledby="h-today">
+      <h2 id="h-today">Aujourd'hui</h2>
+      <p id="today-stale" class="notice" hidden></p>
+      <ul id="today-list" class="tasks"></ul>
+      <a class="link" href="https://calendar.google.com/" target="_blank" rel="noopener">Ouvrir Google Agenda ↗</a>
+    </section>
+
+    <section aria-labelledby="h-projects">
+      <h2 id="h-projects">Mes projets</h2>
+      <ul id="project-list" class="projects"></ul>
+    </section>
+
+    <section aria-labelledby="h-ideas">
+      <h2 id="h-ideas">Idées</h2>
+      <form id="idea-form" class="idea-form">
+        <label for="idea-input" class="sr-only">Nouvelle idée</label>
+        <input id="idea-input" name="idea" type="text" placeholder="Noter une idée…" autocomplete="off" maxlength="500">
+        <button type="submit" class="primary" aria-label="Ajouter l'idée">+</button>
+      </form>
+      <ul id="idea-list" class="ideas"></ul>
+    </section>
+  </main>
+
+  <dialog id="project-dialog">
+    <form method="dialog">
+      <h2 id="pd-title"></h2>
+      <p id="pd-status" class="muted"></p>
+      <p><strong>Étape :</strong> <span id="pd-step"></span></p>
+      <p><strong>Prochaine action :</strong> <span id="pd-next"></span></p>
+      <div id="pd-notes-wrap"><h3>Notes</h3><p id="pd-notes" class="notes"></p></div>
+      <div id="pd-history-wrap"><h3>Historique</h3><ul id="pd-history" class="history"></ul></div>
+      <button class="primary" value="close">Fermer</button>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog">
+    <form id="settings-form" method="dialog">
+      <h2>Réglages</h2>
+      <label>Nom d'utilisateur GitHub
+        <input name="owner" required autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label>Dépôt des données
+        <input name="repo" required value="tableau-de-bord-data" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label>Jeton d'accès
+        <input name="token" type="password" required autocomplete="off" spellcheck="false">
+      </label>
+      <p class="muted small">Créez-le sur github.com → Settings → Developer settings → Fine-grained tokens : accès au seul dépôt de données, permission « Contents » en lecture et écriture. Il reste sur cet appareil.</p>
+      <div class="row">
+        <button value="cancel" formnovalidate>Annuler</button>
+        <button class="primary" value="save">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
