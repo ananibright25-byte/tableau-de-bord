@@ -1,0 +1,6 @@
+{
+  "name": "tableau-de-bord",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/" }
+}
