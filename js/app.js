@@ -41,6 +41,9 @@ function openSettings() {
     form.repo.value = s.repo;
     form.token.value = s.token;
   }
+  // Échap ou retour Android ferment sans valeur : on repart de zéro pour ne
+  // jamais réutiliser un ancien « save ».
+  $('settings-dialog').returnValue = '';
   $('settings-dialog').showModal();
 }
 
@@ -53,6 +56,7 @@ window.addEventListener('offline', () => { state.status = 'offline'; draw(); });
 $('settings-dialog').addEventListener('close', () => {
   if ($('settings-dialog').returnValue !== 'save') return;
   const form = $('settings-form');
+  if (!form.checkValidity()) return;
   store.setSettings({ owner: form.owner.value, repo: form.repo.value, token: form.token.value });
   runSync();
 });
